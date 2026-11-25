@@ -25,6 +25,7 @@ import (
 	"github.com/casbin/casbin/v3/persist"
 	"github.com/lib/pq"
 	"xorm.io/xorm"
+	"xorm.io/xorm/schemas"
 )
 
 // TableName  if tableName=="" , adapter will use default tablename "casbin_rule".
@@ -37,13 +38,13 @@ func (the *CasbinRule) TableName() string {
 
 // CasbinRule  .
 type CasbinRule struct {
-	Ptype string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V0    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V1    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V2    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V3    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V4    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
-	V5    string `xorm:"varchar(100) index(IF NOT EXISTS) not null default ''"`
+	Ptype string `xorm:"varchar(100) index not null default ''"`
+	V0    string `xorm:"varchar(100) index not null default ''"`
+	V1    string `xorm:"varchar(100) index not null default ''"`
+	V2    string `xorm:"varchar(100) index not null default ''"`
+	V3    string `xorm:"varchar(100) index not null default ''"`
+	V4    string `xorm:"varchar(100) index not null default ''"`
+	V5    string `xorm:"varchar(100) index not null default ''"`
 
 	tableName string `xorm:"-"`
 }
@@ -242,7 +243,25 @@ func (a *Adapter) open() error {
 }
 
 func (a *Adapter) createTable() error {
+	if err := a.setPostgresSchema(); err != nil {
+		return err
+	}
 	return a.engine.Sync2(&CasbinRule{tableName: a.getFullTableName()})
+}
+
+func (a *Adapter) setPostgresSchema() error {
+	if a.engine.Dialect().URI().DBType != schemas.POSTGRES || a.engine.Dialect().URI().Schema != "" {
+		return nil
+	}
+
+	res, err := a.engine.QueryString("SELECT current_schema() AS schema")
+	if err != nil {
+		return err
+	}
+	if len(res) > 0 && res[0]["schema"] != "" {
+		a.engine.SetSchema(res[0]["schema"])
+	}
+	return nil
 }
 
 func (a *Adapter) dropTable() error {
