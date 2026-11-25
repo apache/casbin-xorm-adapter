@@ -425,7 +425,7 @@ func (a *Adapter) RemovePolicies(sec string, ptype string, rules [][]string) err
 			line := a.genPolicyLine(ptype, rule)
 			_, err := tx.Delete(line)
 			if err != nil {
-				return nil, nil
+				return nil, err
 			}
 		}
 		return nil, nil
